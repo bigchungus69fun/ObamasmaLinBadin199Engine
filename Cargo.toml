@@ -1,0 +1,31 @@
+[package]
+name = "forge-engine"
+version = "0.1.0"
+edition = "2024"
+description = "FORGE - a real-time 3D world editor and game-engine foundation"
+license = "MIT"
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui"] }
+bevy_egui = "0.43.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rfd = "0.16"
+
+[features]
+default = []
+# Bevy 0.20 Solari path-traced lighting backend. Kept opt-in until adapter
+# feature detection and a safe fallback path are wired into the editor.
+experimental-solari = ["bevy/bevy_solari"]
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
