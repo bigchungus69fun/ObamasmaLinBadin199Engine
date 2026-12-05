@@ -188,8 +188,7 @@ fn setup_world(
 
     commands.spawn((
         DirectionalLight {
-            illuminance: light_consts::lux::OVERCAST_DAY,
-            shadows_enabled: true,
+            illuminance: light_consts::lux::FULL_DAYLIGHT,
             shadow_maps_enabled: true,
             ..default()
         },
