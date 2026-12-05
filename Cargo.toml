@@ -1,8 +1,8 @@
 [package]
-name = "forge-engine"
+name = "obamasam199engine"
 version = "0.1.0"
 edition = "2024"
-description = "FORGE - a real-time 3D world editor and game-engine foundation"
+description = "Obamasam199Engine - a real-time 3D world editor and game-engine foundation"
 license = "MIT"
 
 [dependencies]
