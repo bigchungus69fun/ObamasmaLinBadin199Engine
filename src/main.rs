@@ -19,7 +19,7 @@ fn main() {
         })
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                title: "FORGE Engine".to_string(),
+                title: "Obamasam199Engine Engine".to_string(),
                 resolution: (1600, 960).into(),
                 present_mode: bevy::window::PresentMode::AutoVsync,
                 ..default()
@@ -545,7 +545,7 @@ fn apply_surface_presets(
         TerrainPreset::Stylized => Color::srgb(0.24, 0.50, 0.46),
     };
     for handle in &terrain {
-        if let Some(material) = materials.get_mut(&handle.0) {
+        if let Some(mut material) = materials.get_mut(&handle.0) {
             material.base_color = terrain_color;
             material.perceptual_roughness = if settings.material == MaterialPreset::Stylized {
                 0.62
@@ -580,7 +580,7 @@ fn editor_ui(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?;
-    let mut style = (*ctx.style()).clone();
+    let mut style = (*ctx.style_of(egui::Theme::Dark)).clone();
     style.visuals = egui::Visuals::dark();
     style.visuals.panel_fill = egui::Color32::from_rgb(17, 22, 31);
     style.visuals.window_fill = egui::Color32::from_rgb(23, 29, 40);
@@ -588,7 +588,7 @@ fn editor_ui(
     style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(54, 70, 91);
     style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(42, 116, 153);
     style.spacing.item_spacing = egui::vec2(9.0, 9.0);
-    ctx.set_style(style);
+    ctx.set_style_of(egui::Theme::Dark, style);
 
     match editor.view {
         AppView::Home => show_home(ctx, &mut editor, &mut settings),
@@ -609,7 +609,11 @@ fn show_home(
     editor: &mut EditorUi,
     settings: &mut VisualSettings,
 ) {
-    egui::CentralPanel::default()
+    egui::Window::new("Obamasam199Engine Home")
+        .fixed_pos(egui::pos2(70.0, 45.0))
+        .default_size(egui::vec2(1320.0, 820.0))
+        .title_bar(false)
+        .resizable(false)
         .frame(egui::Frame::new().fill(egui::Color32::from_rgb(13, 18, 27)))
         .show(ctx, |ui| {
             ui.add_space(42.0);
@@ -618,7 +622,7 @@ fn show_home(
                 forge_mark(ui, 58.0);
                 ui.vertical(|ui| {
                     ui.label(
-                        egui::RichText::new("FORGE")
+                        egui::RichText::new("Obamasam199Engine")
                             .size(35.0)
                             .strong()
                             .color(egui::Color32::from_rgb(236, 242, 250)),
@@ -693,7 +697,7 @@ fn show_home(
                         )
                         .clicked()
                     {
-                        editor.project_name = "FORGE Demo World".to_string();
+                        editor.project_name = "Obamasam199Engine Demo World".to_string();
                         editor.project_path = None;
                         *settings = VisualSettings::default();
                         editor.view = AppView::Editor;
@@ -740,7 +744,7 @@ fn show_home(
             ui.horizontal(|ui| {
                 ui.add_space(38.0);
                 ui.label(
-                    egui::RichText::new("FORGE ENGINE")
+                    egui::RichText::new("Obamasam199Engine ENGINE")
                         .strong()
                         .color(egui::Color32::from_rgb(135, 153, 174)),
                 );
@@ -779,12 +783,15 @@ fn show_editor(
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
 ) {
-    egui::TopBottomPanel::top("forge_toolbar")
-        .exact_height(48.0)
+    egui::Window::new("Obamasam199Engine Toolbar")
+        .fixed_pos(egui::pos2(0.0, 0.0))
+        .default_width(1600.0)
+        .title_bar(false)
+        .resizable(false)
         .show(ctx, |ui| {
             ui.horizontal_centered(|ui| {
                 forge_mark(ui, 28.0);
-                ui.label(egui::RichText::new("FORGE").strong().size(16.0));
+                ui.label(egui::RichText::new("Obamasam199Engine").strong().size(16.0));
                 ui.separator();
                 if ui.button("⌂  HUB").clicked() {
                     editor.view = AppView::Home;
@@ -814,7 +821,8 @@ fn show_editor(
     let mut add_city = false;
     let mut add_npcs = false;
 
-    egui::SidePanel::left("forge_hierarchy")
+    egui::Window::new("Scene Hierarchy")
+        .default_pos(egui::pos2(8.0, 60.0))
         .default_width(218.0)
         .resizable(true)
         .show(ctx, |ui| {
@@ -874,7 +882,8 @@ fn show_editor(
             }
         });
 
-    egui::SidePanel::right("forge_inspector")
+    egui::Window::new("Inspector")
+        .default_pos(egui::pos2(1288.0, 60.0))
         .default_width(286.0)
         .resizable(true)
         .show(ctx, |ui| {
@@ -967,8 +976,11 @@ fn show_editor(
             }
         });
 
-    egui::TopBottomPanel::bottom("forge_status")
-        .exact_height(25.0)
+    egui::Window::new("Status")
+        .default_pos(egui::pos2(250.0, 900.0))
+        .default_width(900.0)
+        .title_bar(false)
+        .resizable(false)
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
@@ -982,7 +994,7 @@ fn show_editor(
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        egui::RichText::new("FORGE 0.1.0  •  REAL-TIME VIEWPORT")
+                        egui::RichText::new("Obamasam199Engine 0.1.0  •  REAL-TIME VIEWPORT")
                             .size(10.0)
                             .color(egui::Color32::from_rgb(111, 129, 150)),
                     );
@@ -990,8 +1002,9 @@ fn show_editor(
             });
         });
 
-    egui::CentralPanel::default()
-        .frame(egui::Frame::new().fill(egui::Color32::from_rgba_unmultiplied(13, 19, 27, 75)))
+    egui::Window::new("Scene Viewport")
+        .default_pos(egui::pos2(245.0, 65.0))
+        .default_size(egui::vec2(1025.0, 790.0))
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
@@ -1119,7 +1132,7 @@ fn forge_mark(ui: &mut egui::Ui, size: f32) {
 
 fn create_project(editor: &mut EditorUi, settings: &VisualSettings) {
     let Some(folder) = rfd::FileDialog::new()
-        .set_title("Choose a folder for your FORGE project")
+        .set_title("Choose a folder for your Obamasam199Engine project")
         .pick_folder()
     else {
         return;
@@ -1131,7 +1144,7 @@ fn create_project(editor: &mut EditorUi, settings: &VisualSettings) {
         .filter(|value| !value.trim().is_empty())
         .unwrap_or("New World")
         .to_string();
-    let project_file = folder.join("project.forge");
+    let project_file = folder.join("project.obama199");
 
     let result = (|| -> Result<(), String> {
         std::fs::create_dir_all(folder.join("Assets")).map_err(|error| error.to_string())?;
@@ -1152,8 +1165,8 @@ fn create_project(editor: &mut EditorUi, settings: &VisualSettings) {
 
 fn open_project(editor: &mut EditorUi, settings: &mut VisualSettings) {
     let Some(path) = rfd::FileDialog::new()
-        .set_title("Open a FORGE project")
-        .add_filter("FORGE project", &["forge"])
+        .set_title("Open a Obamasam199Engine project")
+        .add_filter("Obamasam199Engine project", &["obama199"])
         .pick_file()
     else {
         return;
@@ -1168,7 +1181,7 @@ fn open_project(editor: &mut EditorUi, settings: &mut VisualSettings) {
                 editor.view = AppView::Editor;
                 editor.status = "Project loaded".to_string();
             }
-            Ok(_) => editor.status = "This project was created by a newer FORGE version".to_string(),
+            Ok(_) => editor.status = "This project was created by a newer Obamasam199Engine version".to_string(),
             Err(error) => editor.status = format!("Project file is invalid: {error}"),
         },
         Err(error) => editor.status = format!("Could not read project: {error}"),
