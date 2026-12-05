@@ -37,6 +37,8 @@ fn main() {
                 apply_surface_presets,
                 animate_water,
                 animate_npcs,
+                editor_camera_navigation,
+                apply_lighting_settings,
             ),
         )
         .add_systems(EguiPrimaryContextPass, editor_ui)
@@ -116,6 +118,7 @@ enum MaterialPreset {
 }
 
 #[derive(Resource, Serialize, Deserialize, Clone, Copy)]
+#[serde(default)]
 struct VisualSettings {
     quality: QualityPreset,
     terrain: TerrainPreset,
@@ -127,6 +130,8 @@ struct VisualSettings {
     npc_count: u8,
     terrain_detail: u8,
     ssao_quality: u8,
+    sun_intensity: f32,
+    water_wave_strength: f32,
 }
 
 impl Default for VisualSettings {
@@ -142,6 +147,8 @@ impl Default for VisualSettings {
             npc_count: 8,
             terrain_detail: 64,
             ssao_quality: 2,
+            sun_intensity: 1.0,
+            water_wave_strength: 1.0,
         }
     }
 }
@@ -155,6 +162,9 @@ struct ForgeProject {
 
 #[derive(Component)]
 struct EditorCamera;
+
+#[derive(Component)]
+struct EditorSun;
 
 #[derive(Component)]
 struct TerrainSurface;
@@ -198,6 +208,7 @@ fn setup_world(
             -0.9,
             0.0,
         )),
+        EditorSun,
     ));
 
     // A neutral studio floor keeps the editor readable in every environment preset.
@@ -481,10 +492,33 @@ fn spawn_more_npcs(
     }
 }
 
-fn animate_water(time: Res<Time>, mut water: Query<&mut Transform, With<WaterSurface>>) {
+fn animate_water(
+    time: Res<Time>, settings: Res<VisualSettings>,
+    mut water: Query<&mut Transform, With<WaterSurface>>,
+) {
     for mut transform in &mut water {
-        transform.translation.y = 0.24 + (time.elapsed_secs() * 0.72).sin() * 0.025;
+        transform.translation.y = 0.24 + (time.elapsed_secs() * 0.72).sin() * 0.025 * settings.water_wave_strength;
     }
+}
+
+fn editor_camera_navigation(keys: Res<ButtonInput<KeyCode>>, time: Res<Time>, mut cameras: Query<&mut Transform, With<EditorCamera>>) {
+    let Ok(mut transform) = cameras.single_mut() else { return; };
+    let mut direction = Vec3::ZERO;
+    let forward = *transform.forward();
+    let right = *transform.right();
+    if keys.pressed(KeyCode::KeyW) { direction += forward; }
+    if keys.pressed(KeyCode::KeyS) { direction -= forward; }
+    if keys.pressed(KeyCode::KeyD) { direction += right; }
+    if keys.pressed(KeyCode::KeyA) { direction -= right; }
+    if keys.pressed(KeyCode::KeyE) || keys.pressed(KeyCode::Space) { direction += Vec3::Y; }
+    if keys.pressed(KeyCode::KeyQ) || keys.pressed(KeyCode::ControlLeft) { direction -= Vec3::Y; }
+    let speed = if keys.pressed(KeyCode::ShiftLeft) { 26.0 } else { 9.0 };
+    transform.translation += direction.normalize_or_zero() * speed * time.delta_secs();
+}
+
+fn apply_lighting_settings(settings: Res<VisualSettings>, mut sun: Query<&mut DirectionalLight, With<EditorSun>>) {
+    if !settings.is_changed() { return; }
+    for mut light in &mut sun { light.illuminance = light_consts::lux::FULL_DAYLIGHT * settings.sun_intensity; }
 }
 
 fn animate_npcs(time: Res<Time>, mut npcs: Query<(&NpcMotion, &mut Transform)>) {
@@ -547,11 +581,8 @@ fn apply_surface_presets(
     for handle in &terrain {
         if let Some(mut material) = materials.get_mut(&handle.0) {
             material.base_color = terrain_color;
-            material.perceptual_roughness = if settings.material == MaterialPreset::Stylized {
-                0.62
-            } else {
-                0.94
-            };
+            material.perceptual_roughness = match settings.material { MaterialPreset::Natural => 0.94, MaterialPreset::Stylized => 0.62, MaterialPreset::Clay => 0.88 };
+            material.metallic = if settings.material == MaterialPreset::Clay { 0.0 } else { 0.04 };
         }
     }
 
@@ -818,6 +849,8 @@ fn show_editor(
         });
 
     let mut add_cube = false;
+    let mut add_sphere = false;
+    let mut add_cylinder = false;
     let mut add_city = false;
     let mut add_npcs = false;
 
@@ -851,9 +884,9 @@ fn show_editor(
                     .size(10.0)
                     .color(egui::Color32::from_rgb(125, 181, 204)),
             );
-            if ui.button("＋  Add cube").clicked() {
-                add_cube = true;
-            }
+            if ui.button("＋  Add cube").clicked() { add_cube = true; }
+            if ui.button("◉  Add sphere").clicked() { add_sphere = true; }
+            if ui.button("⬭  Add cylinder").clicked() { add_cylinder = true; }
             if ui.button("▤  Generate town block").clicked() {
                 add_city = true;
             }
@@ -927,6 +960,7 @@ fn show_editor(
                     preset_button(ui, &mut settings.water, WaterPreset::Tropical, "Tropical");
                     preset_button(ui, &mut settings.water, WaterPreset::Lava, "Lava look");
                     ui.add_space(10.0);
+                    ui.add(egui::Slider::new(&mut settings.water_wave_strength, 0.0..=3.0).text("Wave strength"));
                     ui.label("The current demo uses a translucent animated surface. Underwater optics, buoyancy and fluid simulation are not implemented yet.");
                 }
                 InspectorTab::Materials => {
@@ -960,6 +994,7 @@ fn show_editor(
                     ui.checkbox(&mut settings.taa, "Temporal anti-aliasing");
                     ui.checkbox(&mut settings.fog, "Atmospheric fog (preview)");
                     ui.add(egui::Slider::new(&mut settings.ssao_quality, 0..=3).text("SSAO quality"));
+                    ui.add(egui::Slider::new(&mut settings.sun_intensity, 0.05..=2.0).text("Sun intensity"));
                     ui.separator();
                     ui.label(
                         egui::RichText::new("Ray tracing / upscalers")
@@ -1031,6 +1066,16 @@ fn show_editor(
     if add_cube {
         spawn_extra_cube(commands, meshes, materials);
         editor.status = "Cube added to the scene".to_string();
+    }
+    if add_sphere {
+        let mat = materials.add(StandardMaterial { base_color: Color::srgb(0.18, 0.58, 0.82), metallic: 0.18, perceptual_roughness: 0.28, ..default() });
+        commands.spawn((Mesh3d(meshes.add(Sphere::new(0.85).mesh().uv(32, 20))), MeshMaterial3d(mat), Transform::from_xyz(2.2, 1.1, 0.0)));
+        editor.status = "Sphere added to the scene".to_string();
+    }
+    if add_cylinder {
+        let mat = materials.add(StandardMaterial { base_color: Color::srgb(0.78, 0.38, 0.16), metallic: 0.12, perceptual_roughness: 0.38, ..default() });
+        commands.spawn((Mesh3d(meshes.add(Cylinder::new(0.65, 1.8))), MeshMaterial3d(mat), Transform::from_xyz(-2.2, 0.9, 0.0)));
+        editor.status = "Cylinder added to the scene".to_string();
     }
     if add_city {
         spawn_city_block(commands, meshes, materials);
