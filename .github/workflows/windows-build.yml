@@ -1,4 +1,4 @@
-name: FORGE Windows Build
+name: Obamasam199Engine Windows Build
 
 on:
   push:
@@ -28,10 +28,10 @@ jobs:
       - name: Build release executable
         run: cargo build --release
 
-      - name: Upload FORGE executable
+      - name: Upload Obamasam199Engine executable
         uses: actions/upload-artifact@v4
         with:
-          name: FORGE-Windows-x64
-          path: target/release/forge-engine.exe
+          name: Obamasam199Engine-Windows-x64
+          path: target/release/obamasam199engine.exe
           if-no-files-found: error
           compression-level: 9
