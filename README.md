@@ -15,6 +15,10 @@ This repository is the start of a custom engine project, not a claim that a smal
 - Water appearance presets: Ocean, Lake, Pool, Tropical and Lava-style.
 - Procedural town-block generation, starter foliage and animated NPC placeholders.
 - Inspector sections for Scene, Terrain, Water, Materials, Characters and Graphics.
+- Keyboard fly-camera navigation: WASD movement, Q/E or Ctrl/Space vertical movement, Shift speed boost.
+- Create basic cube, sphere and cylinder meshes directly in the scene.
+- Live sun-intensity and animated-water wave-strength controls, saved in project settings.
+- Material presets now change the terrain surface roughness/metallic response.
 - Windows x64 release build workflow that publishes the editor executable as a GitHub Actions artifact.
 
 ## Build locally
