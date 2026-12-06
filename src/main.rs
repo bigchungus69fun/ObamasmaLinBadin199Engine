@@ -594,7 +594,7 @@ fn apply_surface_presets(
         WaterPreset::Lava => (Color::srgba(1.0, 0.20, 0.025, 0.94), 0.35, 0.05),
     };
     for handle in &water {
-        if let Some(material) = materials.get_mut(&handle.0) {
+        if let Some(mut material) = materials.get_mut(&handle.0) {
             material.base_color = water_color;
             material.perceptual_roughness = roughness;
             material.metallic = metallic;
